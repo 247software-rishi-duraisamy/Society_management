@@ -1,5 +1,3 @@
-import type { Complaint } from "../types/complaint";
-
 export const questions = [
   "What issue are you experiencing?",
   "Which category does this issue belong to?",
@@ -7,10 +5,7 @@ export const questions = [
   "How urgent is this issue?",
 ];
 
-export function getNextQuestion(
-  step: number,
-  complaint: Complaint
-): string {
+export function getNextQuestion(step: number): string {
   switch (step) {
     case 0:
       return "Could you select a category for this complaint?";
