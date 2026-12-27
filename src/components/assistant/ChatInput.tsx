@@ -3,9 +3,10 @@ import { Send } from "lucide-react";
 
 interface Props {
   onSend: (message: string) => void;
+  placeholder: string;
 }
 
-export default function ChatInput({ onSend }: Props) {
+export default function ChatInput({ onSend, placeholder }: Props) {
   const [message, setMessage] = useState("");
 
   function handleSubmit(e: React.FormEvent) {
@@ -25,12 +26,14 @@ export default function ChatInput({ onSend }: Props) {
       <input
         value={message}
         onChange={(e) => setMessage(e.target.value)}
-        placeholder="Describe your issue..."
+        placeholder={placeholder}
+        aria-label="Your answer"
         className="flex-1 outline-none text-sm px-2"
       />
 
       <button
         type="submit"
+        aria-label="Send"
         className="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-lg"
       >
         <Send size={18} />
