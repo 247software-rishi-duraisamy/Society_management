@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   MapPin,
   CalendarDays,
-  Clock,
   CheckCircle2,
   Circle,
 } from "lucide-react";
