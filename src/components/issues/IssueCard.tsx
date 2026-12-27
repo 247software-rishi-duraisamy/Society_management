@@ -1,5 +1,6 @@
 import { ArrowUpRight, MapPin, CalendarDays } from "lucide-react";
 import type { Issue } from "../../types/issues.ts";
+import { formatDate, formatDateTime } from "../../utils/date.util";
 
 interface Props {
   issue: Issue;
@@ -41,13 +42,13 @@ export default function IssueCard({ issue, onViewDetails }: Props) {
 
         <span className="flex items-center gap-2">
           <CalendarDays size={16} />
-          {issue.createdAt}
+          {formatDate(issue.createdAt)}
         </span>
       </div>
 
       <div className="border-t border-gray-100 mt-5 pt-4 flex items-center justify-between">
         <p className="text-xs text-gray-400">
-          Updated {issue.lastUpdated}
+          Updated {formatDateTime(issue.updatedAt)}
         </p>
 
         <button
