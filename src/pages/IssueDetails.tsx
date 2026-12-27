@@ -1,4 +1,4 @@
-
+import { useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -8,13 +8,38 @@ import {
   Circle,
 } from "lucide-react";
 import Header from "../components/layout/Header";
-import { mockIssues } from "../data/MockIssues";
+import LoadError from "../components/issues/LoadError";
+import { fetchIssue } from "../api/issues.api";
+import { useLoad } from "../hooks/useLoad";
+import { formatDate, formatDateTime } from "../utils/date.util";
 
 export default function IssueDetails() {
-  const { id } = useParams();
+  const { id = "" } = useParams();
   const navigate = useNavigate();
 
-  const issue = mockIssues.find((item) => item.id === id);
+  const load = useCallback(
+    (signal: AbortSignal) => fetchIssue(id, signal),
+    [id],
+  );
+  const { state, retry } = useLoad(load);
+
+  if (state.status === "loading") {
+    return (
+      <div role="status" className="p-10">
+        Loading the complaint...
+      </div>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <div className="p-10">
+        <LoadError message="We could not load this complaint." onRetry={retry} />
+      </div>
+    );
+  }
+
+  const issue = state.data;
 
   if (!issue) {
     return <div className="p-10">Complaint not found.</div>;
@@ -23,7 +48,7 @@ export default function IssueDetails() {
   const steps = [
     {
       title: "Complaint Submitted",
-      date: issue.createdAt,
+      date: formatDate(issue.createdAt),
       description: "Your complaint has been successfully registered.",
       completed: true,
     },
@@ -35,13 +60,13 @@ export default function IssueDetails() {
     },
     {
       title: "Work in Progress",
-      date: issue.status === "In Progress" ? issue.lastUpdated : "Pending",
+      date: issue.status === "In Progress" ? formatDateTime(issue.updatedAt) : "Pending",
       description: "The concerned team is working on your complaint.",
       completed: issue.status === "In Progress" || issue.status === "Resolved",
     },
     {
       title: "Resolved",
-      date: issue.status === "Resolved" ? issue.lastUpdated : "Pending",
+      date: issue.status === "Resolved" ? formatDateTime(issue.updatedAt) : "Pending",
       description: "Your complaint has been resolved.",
       completed: issue.status === "Resolved",
     },
@@ -81,7 +106,7 @@ export default function IssueDetails() {
             </span>
             <span className="flex items-center gap-2">
               <CalendarDays size={17} />
-              Submitted {issue.createdAt}
+              Submitted {formatDate(issue.createdAt)}
             </span>
           </div>
 

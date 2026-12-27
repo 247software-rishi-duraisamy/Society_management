@@ -2,10 +2,13 @@ import { useNavigate } from "react-router-dom";
 import { Plus, ClipboardList } from "lucide-react";
 import Header from "../components/layout/Header";
 import IssueCard from "../components/issues/IssueCard";
-import { mockIssues } from "../data/MockIssues";
+import LoadError from "../components/issues/LoadError";
+import { fetchIssues } from "../api/issues.api";
+import { useLoad } from "../hooks/useLoad";
 
 export default function MyIssues() {
   const navigate = useNavigate();
+  const { state, retry } = useLoad(fetchIssues);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -22,23 +25,45 @@ export default function MyIssues() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 text-gray-500">
-            <ClipboardList size={20} />
-            <span className="text-sm">
-              {mockIssues.length} complaints
-            </span>
-          </div>
+          {state.status === "ready" && (
+            <div className="flex items-center gap-2 text-gray-500">
+              <ClipboardList size={20} />
+              <span className="text-sm">
+                {state.data.length}{" "}
+                {state.data.length === 1 ? "complaint" : "complaints"}
+              </span>
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {mockIssues.map((issue) => (
-            <IssueCard
-              key={issue.id}
-              issue={issue}
-              onViewDetails={(id) => navigate(`/issues/${id}`)}
-            />
-          ))}
-        </div>
+        {state.status === "loading" && (
+          <p role="status" className="text-gray-500">
+            Loading your complaints...
+          </p>
+        )}
+
+        {state.status === "error" && (
+          <LoadError
+            message="We could not load your complaints."
+            onRetry={retry}
+          />
+        )}
+
+        {state.status === "ready" && state.data.length === 0 && (
+          <p className="text-gray-500">You have no complaints yet.</p>
+        )}
+
+        {state.status === "ready" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {state.data.map((issue) => (
+              <IssueCard
+                key={issue.id}
+                issue={issue}
+                onViewDetails={(id) => navigate(`/issues/${id}`)}
+              />
+            ))}
+          </div>
+        )}
 
         <div className="mt-10 bg-white border border-gray-200 rounded-xl p-8 text-center">
           <h3 className="text-xl font-semibold text-gray-900">
