@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bot } from "lucide-react";
+import { askAssistant } from "../../api/assistant.api";
 import { createIssue, fetchCategories } from "../../api/issues.api";
 import { useLoad } from "../../hooks/useLoad";
 import type { Message } from "../../types/chat";
+import type { NewComplaint } from "../../types/complaint";
 import {
   type Answers,
   buildComplaint,
@@ -23,32 +25,65 @@ const NO_ANSWERS: Answers = {
   urgency: "",
 };
 
-const FIRST_MESSAGE: Message = { id: 1, sender: "bot", text: QUESTIONS[0].text };
+const FIRST_MESSAGE: Message = {
+  id: 1,
+  sender: "bot",
+  text: "Hello! I'm your community assistant. What issue would you like to report? Tell me what is wrong, where it is, and how urgent it is.",
+};
 
 export default function ChatWindow() {
   const navigate = useNavigate();
   const { state: categories } = useLoad(fetchCategories);
   const [messages, setMessages] = useState<Message[]>([FIRST_MESSAGE]);
+  // The chat asks fixed questions only if the AI is not available.
+  const [isGuided, setIsGuided] = useState(false);
+  const [isThinking, setIsThinking] = useState(false);
+  const [aiComplaint, setAiComplaint] = useState<NewComplaint | null>(null);
   const [answers, setAnswers] = useState<Answers>(NO_ANSWERS);
   const [step, setStep] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [savedId, setSavedId] = useState<string | null>(null);
   const scrollArea = useRef<HTMLDivElement>(null);
 
-  // There is no question after the last answer. The summary shows then.
-  const question = QUESTIONS.at(step);
+  // There is no fixed question after the last answer.
+  const question = isGuided ? QUESTIONS.at(step) : undefined;
+  const guidedComplaint =
+    isGuided && !question ? buildComplaint(answers) : null;
+  const complaint = isGuided ? guidedComplaint : aiComplaint;
+  const canType = !savedId && !isSaving && (!isGuided || Boolean(question));
 
   // Keep the newest message in view.
   useEffect(() => {
     const area = scrollArea.current;
     if (area) area.scrollTop = area.scrollHeight;
-  }, [messages, categories]);
+  }, [messages, categories, isThinking]);
 
   function addMessage(sender: Message["sender"], text: string) {
     setMessages((prev) => [...prev, { id: prev.length + 1, sender, text }]);
   }
 
-  function handleAnswer(text: string) {
+  async function askAi(text: string) {
+    const userMessage: Message = { id: messages.length + 1, sender: "user", text };
+    addMessage("user", text);
+    setIsThinking(true);
+    try {
+      const answer = await askAssistant([...messages, userMessage]);
+      addMessage("bot", answer.reply);
+      setAiComplaint(answer.complaint);
+    } catch (error) {
+      console.error(error);
+      setIsGuided(true);
+      addMessage(
+        "bot",
+        "I cannot understand free text at the moment, so I will ask you four short questions.",
+      );
+      addMessage("bot", QUESTIONS[0].text);
+    } finally {
+      setIsThinking(false);
+    }
+  }
+
+  function answerQuestion(text: string) {
     if (!question) return;
     addMessage("user", text);
 
@@ -68,9 +103,10 @@ export default function ChatWindow() {
   }
 
   async function handleSubmit() {
+    if (!complaint) return;
     setIsSaving(true);
     try {
-      const issue = await createIssue(buildComplaint(answers));
+      const issue = await createIssue(complaint);
       setSavedId(issue.id);
       addMessage("bot", `Your complaint is registered. The ID is ${issue.id}.`);
     } catch (error) {
@@ -86,6 +122,8 @@ export default function ChatWindow() {
 
   function handleRestart() {
     setMessages([FIRST_MESSAGE]);
+    setIsGuided(false);
+    setAiComplaint(null);
     setAnswers(NO_ANSWERS);
     setStep(0);
     setSavedId(null);
@@ -122,12 +160,18 @@ export default function ChatWindow() {
         ))}
 
         {choices.length > 0 && (
-          <ChoiceButtons choices={choices} onSelect={handleAnswer} />
+          <ChoiceButtons choices={choices} onSelect={answerQuestion} />
         )}
 
-        {!question && !savedId && (
+        {isThinking && (
+          <p role="status" className="text-sm text-gray-500">
+            The assistant is typing...
+          </p>
+        )}
+
+        {complaint && !isThinking && !savedId && (
           <ComplaintSummary
-            complaint={buildComplaint(answers)}
+            complaint={complaint}
             isSaving={isSaving}
             onSubmit={handleSubmit}
             onRestart={handleRestart}
@@ -152,14 +196,13 @@ export default function ChatWindow() {
         )}
       </div>
 
-      {question && (
+      {canType && (
         <div className="p-4 border-t border-gray-100">
           <ChatInput
-            onSend={handleAnswer}
+            onSend={isGuided ? answerQuestion : askAi}
+            isWaiting={isThinking}
             placeholder={
-              question.field === "description"
-                ? "Describe your issue..."
-                : "Type your answer..."
+              complaint ? "Tell me what to change..." : "Type your message..."
             }
           />
         </div>

@@ -12,11 +12,11 @@ interface Question {
 
 export const URGENCIES = ["Low", "Medium", "High"] as const;
 
-/** The assistant asks these questions in this order. */
+/** The chat asks these questions in this order if the AI is not available. */
 export const QUESTIONS: Question[] = [
   {
     field: "description",
-    text: "Hello! I'm your community assistant. What issue are you experiencing?",
+    text: "What issue are you experiencing?",
     maxLength: 2000,
   },
   {
@@ -26,7 +26,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     field: "location",
-    text: "Where exactly is this issue happening?",
+    text: "Where exactly is this issue? Give the block and flat number, or the exact place in a shared area.",
     maxLength: 200,
   },
   {

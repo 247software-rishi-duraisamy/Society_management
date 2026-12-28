@@ -4,15 +4,16 @@ import { Send } from "lucide-react";
 interface Props {
   onSend: (message: string) => void;
   placeholder: string;
+  isWaiting: boolean;
 }
 
-export default function ChatInput({ onSend, placeholder }: Props) {
+export default function ChatInput({ onSend, placeholder, isWaiting }: Props) {
   const [message, setMessage] = useState("");
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
-    if (!message.trim()) return;
+    if (isWaiting || !message.trim()) return;
 
     onSend(message.trim());
     setMessage("");
@@ -34,7 +35,8 @@ export default function ChatInput({ onSend, placeholder }: Props) {
       <button
         type="submit"
         aria-label="Send"
-        className="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-lg"
+        disabled={isWaiting}
+        className="bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white p-3 rounded-lg"
       >
         <Send size={18} />
       </button>
