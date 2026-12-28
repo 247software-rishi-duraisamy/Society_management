@@ -1,3 +1,4 @@
+import type { NewComplaint } from "../types/complaint";
 import type { Issue } from "../types/issues";
 
 const BASE_URL = "/api/complaints";
@@ -23,4 +24,19 @@ export async function fetchIssue(
     signal,
   });
   return response.status === 404 ? null : readJson(response);
+}
+
+/** Saves a new complaint and returns it with its ID. */
+export async function createIssue(complaint: NewComplaint): Promise<Issue> {
+  const response = await fetch(BASE_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(complaint),
+  });
+  return readJson(response);
+}
+
+/** Returns the names of all categories. */
+export async function fetchCategories(signal: AbortSignal): Promise<string[]> {
+  return readJson(await fetch("/api/categories", { signal }));
 }
