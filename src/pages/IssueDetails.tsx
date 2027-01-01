@@ -6,22 +6,28 @@ import {
   CalendarDays,
   CheckCircle2,
   Circle,
+  UserCircle,
 } from "lucide-react";
 import Header from "../components/layout/Header";
 import LoadError from "../components/issues/LoadError";
+import StatusSelect from "../components/issues/StatusSelect";
 import { fetchIssue } from "../api/issues.api";
+import { useAuth } from "../context/auth.context";
 import { useLoad } from "../hooks/useLoad";
 import { formatDate, formatDateTime } from "../utils/date.util";
+import { formatResident } from "../utils/resident.util";
 
 export default function IssueDetails() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
 
   const load = useCallback(
     (signal: AbortSignal) => fetchIssue(id, signal),
     [id],
   );
-  const { state, retry } = useLoad(load);
+  const { state, retry, setData } = useLoad(load);
 
   if (state.status === "loading") {
     return (
@@ -45,6 +51,14 @@ export default function IssueDetails() {
     return <div className="p-10">Complaint not found.</div>;
   }
 
+  // The API stores only the time of the last change.
+  let progressDate = "Pending";
+  if (issue.status === "In Progress") {
+    progressDate = formatDateTime(issue.updatedAt);
+  } else if (issue.status === "Resolved") {
+    progressDate = "Completed";
+  }
+
   const steps = [
     {
       title: "Complaint Submitted",
@@ -54,13 +68,13 @@ export default function IssueDetails() {
     },
     {
       title: "Under Review",
-      date: "Awaiting update",
+      date: issue.status === "Pending" ? "Awaiting update" : "Completed",
       description: "Management is reviewing your complaint.",
       completed: issue.status !== "Pending",
     },
     {
       title: "Work in Progress",
-      date: issue.status === "In Progress" ? formatDateTime(issue.updatedAt) : "Pending",
+      date: progressDate,
       description: "The concerned team is working on your complaint.",
       completed: issue.status === "In Progress" || issue.status === "Resolved",
     },
@@ -82,7 +96,7 @@ export default function IssueDetails() {
           className="flex items-center gap-2 text-gray-500 hover:text-blue-600 mb-8"
         >
           <ArrowLeft size={18} />
-          Back to My Issues
+          {isAdmin ? "Back to All Complaints" : "Back to My Issues"}
         </button>
 
         <div className="bg-white border border-gray-200 rounded-xl p-7">
@@ -94,9 +108,13 @@ export default function IssueDetails() {
               </h1>
             </div>
 
-            <span className="px-4 py-2 rounded-full text-sm font-semibold bg-blue-50 text-blue-700">
-              {issue.status}
-            </span>
+            {isAdmin ? (
+              <StatusSelect issue={issue} onUpdated={setData} />
+            ) : (
+              <span className="px-4 py-2 rounded-full text-sm font-semibold bg-blue-50 text-blue-700">
+                {issue.status}
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-6 mt-6 text-sm text-gray-500">
@@ -108,6 +126,12 @@ export default function IssueDetails() {
               <CalendarDays size={17} />
               Submitted {formatDate(issue.createdAt)}
             </span>
+            {isAdmin && (
+              <span className="flex items-center gap-2">
+                <UserCircle size={17} />
+                {formatResident(issue.resident)}
+              </span>
+            )}
           </div>
 
           <div className="border-t border-gray-100 mt-7 pt-6">

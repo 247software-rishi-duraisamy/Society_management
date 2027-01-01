@@ -1,5 +1,6 @@
 import type { Message } from "../types/chat";
 import type { NewComplaint } from "../types/complaint";
+import { request } from "./client";
 
 export interface AssistantReply {
   reply: string;
@@ -11,20 +12,13 @@ export interface AssistantReply {
 const MAX_MESSAGES = 40;
 
 /** Sends the conversation to the AI and returns its next message. */
-export async function askAssistant(
-  messages: Message[],
-): Promise<AssistantReply> {
-  const response = await fetch("/api/assistant", {
+export function askAssistant(messages: Message[]): Promise<AssistantReply> {
+  return request("/assistant", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+    body: {
       messages: messages
         .slice(-MAX_MESSAGES)
         .map(({ sender, text }) => ({ sender, text })),
-    }),
+    },
   });
-  if (!response.ok) {
-    throw new Error(`The request failed with status ${response.status}`);
-  }
-  return response.json();
 }

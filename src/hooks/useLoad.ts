@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type LoadState<T> =
   | { status: "loading" }
@@ -36,5 +36,14 @@ export function useLoad<T>(load: (signal: AbortSignal) => Promise<T>) {
     setAttempt((current) => current + 1);
   }
 
-  return { state, retry };
+  /** Replaces the loaded data, for example after a change is saved. */
+  const setData = useCallback((next: T | ((current: T) => T)) => {
+    setState((current) => {
+      if (current.status !== "ready") return current;
+      const data = next instanceof Function ? next(current.data) : next;
+      return { status: "ready", data };
+    });
+  }, []);
+
+  return { state, retry, setData };
 }
