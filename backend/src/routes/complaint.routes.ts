@@ -5,10 +5,11 @@ import {
   list,
   updateStatus,
 } from "../controllers/complaint.controller.js";
+import { requireRole } from "../middleware/auth.middleware.js";
 
 export const complaintRouter = Router();
 
-complaintRouter.post("/", create);
+complaintRouter.post("/", requireRole("resident"), create);
 complaintRouter.get("/", list);
 complaintRouter.get("/:id", getOne);
-complaintRouter.patch("/:id/status", updateStatus);
+complaintRouter.patch("/:id/status", requireRole("admin"), updateStatus);

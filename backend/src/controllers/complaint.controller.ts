@@ -1,14 +1,19 @@
 import type { Request, Response } from "express";
+import { getCurrentUser } from "../middleware/auth.middleware.js";
 import type { ComplaintDocument } from "../models/complaint.model.js";
 import {
   createComplaint,
   findComplaint,
   listComplaints,
+  type WithResident,
 } from "../services/complaint.service.js";
 
 type IdParams = { id: string };
 
-function toResponse(complaint: ComplaintDocument) {
+function toResponse(
+  complaint: Omit<ComplaintDocument, "resident"> & WithResident,
+) {
+  const { resident } = complaint;
   return {
     id: complaint.complaintId,
     title: complaint.title,
@@ -19,21 +24,34 @@ function toResponse(complaint: ComplaintDocument) {
     status: complaint.status,
     createdAt: complaint.createdAt,
     updatedAt: complaint.updatedAt,
+    resident: resident
+      ? {
+          name: resident.name,
+          block: resident.block ?? null,
+          flat: resident.flat ?? null,
+        }
+      : null,
   };
 }
 
 export async function create(req: Request, res: Response) {
-  const complaint = await createComplaint(req.body ?? {});
+  const complaint = await createComplaint(
+    req.body ?? {},
+    getCurrentUser(res),
+  );
   res.status(201).json(toResponse(complaint));
 }
 
 export async function list(_req: Request, res: Response) {
-  const complaints = await listComplaints();
+  const complaints = await listComplaints(getCurrentUser(res));
   res.json(complaints.map(toResponse));
 }
 
 export async function getOne(req: Request<IdParams>, res: Response) {
-  const complaint = await findComplaint(req.params.id);
+  const complaint = await findComplaint(
+    req.params.id,
+    getCurrentUser(res),
+  );
   if (!complaint) {
     res.status(404).json({ message: "Complaint not found" });
     return;
@@ -42,7 +60,10 @@ export async function getOne(req: Request<IdParams>, res: Response) {
 }
 
 export async function updateStatus(req: Request<IdParams>, res: Response) {
-  const complaint = await findComplaint(req.params.id);
+  const complaint = await findComplaint(
+    req.params.id,
+    getCurrentUser(res),
+  );
   if (!complaint) {
     res.status(404).json({ message: "Complaint not found" });
     return;

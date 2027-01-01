@@ -17,6 +17,6 @@ export function readEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error("PORT must be a whole number from 1 to 65535.");
   }
 
-  // The API has no authentication yet, so by default only this computer can reach it.
+  // By default, only this computer can reach the API.
   return { mongoUri, host: source.HOST || "127.0.0.1", port };
 }
